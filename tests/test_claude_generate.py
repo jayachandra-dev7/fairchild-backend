@@ -81,3 +81,26 @@ def test_system_omitted_when_absent(monkeypatch) -> None:
 def test_response_json_alias_parses() -> None:
     request = ClaudeGenerateRequest(prompt='x', responseJson=True)
     assert request.response_json is True
+
+
+def test_response_json_falls_back_to_plain_prompt_when_prefill_rejected(monkeypatch) -> None:
+    """Current-generation models 400 on an assistant prefill: retry without it and do not prepend a brace."""
+    seen: list[dict] = []
+
+    class _Transport(httpx.AsyncBaseTransport):
+        async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+            body = json.loads(request.content)
+            seen.append(body)
+            if body['messages'][-1]['role'] == 'assistant':
+                return httpx.Response(400, json={'error': {'message': 'This model does not support assistant message prefill.'}})
+            return httpx.Response(200, json={'content': [{'type': 'text', 'text': '{"name": "widget"}'}]})
+
+    original = httpx.AsyncClient
+    monkeypatch.setattr(httpx, 'AsyncClient', lambda *a, **k: original(*a, **{**k, 'transport': _Transport()}))
+    result = asyncio.run(
+        ClaudeService.generate_with_fallback(
+            api_key='k', model_candidates=['claude-haiku-5-5'], prompt='Give me JSON', max_tokens=100, temperature=0.2, response_json=True,
+        )
+    )
+    assert json.loads(result['text']) == {'name': 'widget'}
+    assert [m['role'] for m in seen[-1]['messages']] == ['user'] and 'JSON object' in seen[-1]['messages'][0]['content']

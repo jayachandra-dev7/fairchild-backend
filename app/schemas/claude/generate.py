@@ -2,11 +2,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 DEFAULT_MODEL_CANDIDATES = [
-    'claude-sonnet-4-5',
-    'claude-opus-4-1',
-    'claude-3-7-sonnet-latest',
-    'claude-3-5-sonnet-latest',
-    'claude-3-5-haiku-latest',
+    'claude-haiku-5-5',
 ]
 
 

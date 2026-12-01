@@ -37,6 +37,7 @@ async def claude_generate(body: ClaudeGenerateRequest) -> ApiResponse[ClaudeGene
             temperature=body.temperature,
             system=body.system,
             response_json=body.response_json,
+            disable_thinking=True,  # copy generation needs no hidden reasoning; thinking tokens would eat max_tokens
         )
         return ApiResponse(
             data=ClaudeGenerateResponse(

@@ -71,6 +71,14 @@ class ClaudeService:
                     payload.pop('temperature', None)
                     response = await client.post(cls.base_url, headers=headers, json=payload)
 
+                prefilled = response_json
+                if response.status_code == 400 and response_json and 'thinking' not in response.text and 'temperature' not in response.text:
+                    # Current-generation models reject an assistant-prefill turn. Ask for JSON in the prompt instead;
+                    # callers already parse the reply tolerantly (brace scan), so no '{' is prepended in this mode.
+                    prefilled = False
+                    payload['messages'] = [{'role': 'user', 'content': f'{prompt}\n\nRespond with a single JSON object and nothing else.'}]
+                    response = await client.post(cls.base_url, headers=headers, json=payload)
+
                 if response.status_code < 400:
                     data = response.json()
                     text = ''.join(
@@ -78,7 +86,7 @@ class ClaudeService:
                         for part in data.get('content', [])
                         if part.get('type') == 'text'
                     ).strip()
-                    if response_json:
+                    if prefilled:
                         text = '{' + text
                     return {
                         'model': model,
