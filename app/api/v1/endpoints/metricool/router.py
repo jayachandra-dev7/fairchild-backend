@@ -135,7 +135,7 @@ async def metricool_create_scheduler_post(
             status_code=exc.response.status_code,
             code=code,
             message='Metricool scheduling failed.',
-            details={'status_code': exc.response.status_code},
+            details={'status_code': exc.response.status_code, 'metricool_response': exc.response.text[:800]},
             retryable=retryable,
             step='metricool_scheduler_post',
             completed_steps=completed_steps,
